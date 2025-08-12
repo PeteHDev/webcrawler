@@ -1,0 +1,30 @@
+{
+  "name": "webcrawler",
+  "version": "1.0.0",
+  "description": "A web crawler in TypeScript",
+  "keywords": [
+    "webcrawler"
+  ],
+  "homepage": "https://github.com/PeteHDev/webcrawler#readme",
+  "bugs": {
+    "url": "https://github.com/PeteHDev/webcrawler/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeteHDev/webcrawler.git"
+  },
+  "license": "ISC",
+  "author": "PeteHDev",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "tsx ./src/index.ts",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^24.2.1",
+    "tsx": "^4.20.4",
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
+  }
+}
