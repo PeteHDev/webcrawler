@@ -1,11 +1,16 @@
-import { getURLsFromHTML } from "./crawl";
+import { getHTML } from "./crawl";
 
-const html = 
-`<html>
-  <body>
-    <a href="https://blog.boot.dev"><span>Go to Boot.dev</span></a>
-  </body>
-</html>
-`;
+async function main() {
+    const args = process.argv.slice(2);
+    if (args.length < 1) {
+        console.error("No URL provided");
+        process.exit(1);
+    } else if (args.length > 1) {
+        console.error("Only 1 URL expected");
+        process.exit(1);
+    }
+    console.log(`Crawl starting from ${args[0]}`);
+    await getHTML(args[0]);
+}
 
-console.log(getURLsFromHTML(html, "https://blog.boot.dev"));
+main();
