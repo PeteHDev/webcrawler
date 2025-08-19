@@ -1,4 +1,4 @@
-import { getHTML } from "./crawl";
+import { crawlPage, getHTML } from "./crawl";
 
 async function main() {
     const args = process.argv.slice(2);
@@ -10,7 +10,8 @@ async function main() {
         process.exit(1);
     }
     console.log(`Crawl starting from ${args[0]}`);
-    await getHTML(args[0]);
+    const pages = await crawlPage(args[0], args[0]);
+    console.log(pages);
 }
 
 main();
