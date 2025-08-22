@@ -1,4 +1,5 @@
 import { ConcurrentCrawler } from "./crawl";
+import { printReport } from "./report";
 
 async function CrawlSiteAsync(baseURL: string, concurrencyLimit: number = 1) {
     const crawler = new ConcurrentCrawler(baseURL, concurrencyLimit);
@@ -28,7 +29,7 @@ async function main() {
 
     console.log(`Crawl starting from ${args[0]}`);
     const pages = await CrawlSiteAsync(args[0], concurrencyLimit);
-    console.log(pages);
+    printReport(args[0], pages);
 }
 
 main();
