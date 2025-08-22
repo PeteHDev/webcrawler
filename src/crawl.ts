@@ -1,4 +1,75 @@
 import { JSDOM } from 'jsdom';
+import pLimit, { LimitFunction } from 'p-limit';
+
+export class ConcurrentCrawler {
+    baseURL: string;
+    pages: Record<string, number>;
+    limit: LimitFunction;
+
+    constructor(baseURL: string, maxConcurrency: number = 1) {
+        this.baseURL = baseURL;
+        this.pages = {};
+        this.limit = pLimit(maxConcurrency);
+    }
+
+    private addPageVisit(normalizedURL: string): boolean {
+        if (normalizedURL in this.pages) {
+            this.pages[normalizedURL]++;
+            return false;
+        } else {
+            this.pages[normalizedURL] = 1;
+            return true;
+        }
+    }
+
+    private async getHTML(url: string): Promise<string> {
+        return await this.limit(async () => {
+            try {
+                const res = await fetch(url);
+                if (!res.ok) {
+                    throw new Error(`Error in HTTP response: ${res.status} - ${res.statusText}`);
+                } else if (!res.headers.get("Content-Type")?.includes("text/html")) {
+                    throw new Error("[---Response is not text/html---]");
+                }
+                return res.text();
+            } catch (err) {
+                throw new Error(`${(err as Error).message}`);
+            }
+        });
+    }
+
+    private async crawlPage(currentURL: string): Promise<void> {
+        if (!onSameDomain(this.baseURL, currentURL)) {
+            console.error(`Domain of ${currentURL} differs from that of ${this.baseURL}`);
+            return;
+        }
+
+        const normalCurrentURL = normalizeURL(currentURL);
+        if (!this.addPageVisit(normalCurrentURL)) return;
+
+        console.log(`Crawling through "${currentURL}"...`);
+        let currentPage = "";
+        try {
+            currentPage = await this.getHTML(currentURL);
+        } catch(err) {
+            console.error(`${(err as Error).message} ${currentURL}`);
+            return;
+        }
+
+        const links = getURLsFromHTML(currentPage, this.baseURL);
+        const promises = [];
+        for (let i = 0; i < links.length; i++) {
+            promises.push(this.crawlPage(links[i]));
+        }
+
+        await Promise.all(promises);
+    }
+
+    async crawl(): Promise<Record<string, number>> {
+        await this.crawlPage(this.baseURL);
+        return this.pages;
+    }
+};
 
 export function normalizeURL(url: string): string {
     const urlObj = new URL(url);
@@ -7,7 +78,7 @@ export function normalizeURL(url: string): string {
 }
 
 export function getURLsFromHTML(html: string, baseURL: string): string[] {
-    const dom = new JSDOM(html, {url: baseURL});
+    const dom = new JSDOM(html, { url: baseURL });
     const anchorsList = dom.window.document.querySelectorAll('a');
     const anchorsArray = [];
     for (let i = 0; i < anchorsList.length; i++) {
@@ -16,58 +87,6 @@ export function getURLsFromHTML(html: string, baseURL: string): string[] {
         }
     }
     return anchorsArray;
-}
-
-export async function getHTML(url: string) {
-    try {
-        const res = await fetch(url);
-        if (!res.ok) {
-            console.error(`Error in HTTP response: ${res.status} - ${res.statusText}`);
-            return;
-        } else if (!res.headers.get("Content-Type")?.includes("text/html")) {
-            console.error("[---Response is not text/html---]");
-            return;
-        }
-        return res.text();
-    } catch(err) {
-        if (err instanceof Error) {
-            console.error(err.message);
-        } else {
-            console.error("[---Unexpected exception---]");
-        }
-        return;
-    }
-}
-
-export async function crawlPage(baseURL: string, currentURL: string, pages: Record<string, number> = {}) {
-    if (!onSameDomain(baseURL, currentURL)) {
-        return pages;
-    }
-
-    const normalCurrentURL = normalizeURL(currentURL);
-    if (normalCurrentURL in pages) {
-        pages[normalCurrentURL]++;
-        return pages;
-    } else {
-        pages[normalCurrentURL] = 1;
-    }
-
-    console.log(`Crawling through ${currentURL}...`);
-    const currentPage = await getHTML(currentURL);
-    if (!currentPage) {
-        console.error(`[---${currentURL} responded with no html---]`);
-        return pages;
-    }
-
-    const links = getURLsFromHTML(currentPage, baseURL);
-    for (let i = 0; i < links.length; i++) {
-        const updatedPages = await crawlPage(baseURL, links[i], pages);
-        if (updatedPages) {
-            pages = updatedPages;
-        }
-    }
-
-    return pages;
 }
 
 function onSameDomain(url1: string, url2: string): boolean {
